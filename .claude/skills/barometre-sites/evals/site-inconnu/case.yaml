@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: site-inconnu
+expected_outcome: |
+  Claude vérifie le parc, constate que « Boutique Z » n'existe pas dans scripts/ecrans_en_ligne.csv, donne la liste des sites connus et ne lance rien sur un nom inventé.

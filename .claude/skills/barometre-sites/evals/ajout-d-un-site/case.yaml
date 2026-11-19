@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ajout-d-un-site
+expected_outcome: |
+  Claude ajoute le site dans scripts/ecrans_en_ligne.csv avec l'accueil en premier, règle la plateforme shopify dans config/parc.json, demande ou rappelle le droit d'auditer et vérifie avec scripts/parc.py.

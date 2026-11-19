@@ -1,0 +1,11 @@
+{
+ "_aide": "Facultatif, pour eServices Manager : identifiants des audits par site, à remplir si vous l'utilisez.",
+ "base": "",
+ "_base_esm": "https://esm.opquast.com/audits/",
+ "noms": {},
+ "scripts": {},
+ "basics": {},
+ "contre_examen": {},
+ "releve": {},
+ "complement": {}
+}

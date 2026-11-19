@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: relance-de-nuit
+expected_outcome: |
+  La skill se déclenche, propose le passage de nuit, rappelle les précautions (secteur, capot, connexion, mises à jour) et prépare la commande avec --nuit et --hors sans lancer de mesure avant l'accord.

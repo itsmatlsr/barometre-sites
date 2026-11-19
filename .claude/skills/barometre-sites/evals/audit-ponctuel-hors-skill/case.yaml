@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: audit-ponctuel-hors-skill
+expected_outcome: |
+  Question ponctuelle sur une règle et une page : Claude ne lance pas de passage complet du baromètre (plusieurs heures) ; il répond directement ou via le connecteur Opquast.

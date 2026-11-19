@@ -1,0 +1,31 @@
+{
+  "_aide": "Copier ce fichier en config/parc.json et l'adapter. Tout est facultatif : sans ce fichier, le baromètre tourne avec les valeurs par défaut. Les sites eux-mêmes se déclarent dans scripts/ecrans_en_ligne.csv ; la section « sites » ne sert qu'à les préciser. Vérifier avec : python3 scripts/parc.py",
+  "arbitre": "la personne responsable du baromètre",
+  "robot": {
+    "nom": "Opquast-barometre",
+    "contact": "",
+    "_aide": "nom et contact (adresse web ou e-mail générique) écrits dans l'en-tête User-Agent des scripts qui s'annoncent comme robot"
+  },
+  "plateforme_par_defaut": "autre",
+  "publication": {
+    "artifact_url": "",
+    "git_push": false,
+    "note_de_cadrage": "",
+    "_aide": "artifact_url : adresse d'un Artifact Claude à mettre à jour (vide = en créer un nouveau, ou ouvrir la page HTML en local). git_push : pousser après la publication. note_de_cadrage : fichier à tenir à jour (vide = aucun)."
+  },
+  "eservices_manager": null,
+  "emails": {},
+  "sites": {
+    "Boutique A": {
+      "description": "boutique de démonstration",
+      "plateforme": "shopify",
+      "compte_hors_site": false,
+      "_aide": "Champs possibles : id, code, prefixe, domaine, description, plateforme (shopify ou autre), compte_hors_site (true si /account quitte le site, par exemple vers les comptes clients hébergés par Shopify), compte_email (nom du compte e-mail suivi pour ce site, baromètre e-mails)."
+    }
+  },
+  "validation": {
+    "date": "",
+    "_aide": "date (ex. 12/11) à laquelle l'arbitre a validé le contre-examen et les décisions du relevé ; vide = les livrables disent « à valider »"
+  },
+  "_aide_avance": "Facultatif : « eservices_manager » = {\"organisation\": \"…\", \"auditeur\": \"code court de l'auditeur\", \"audits\": \"referentiel/audits-esm.json\"} si vous utilisez eServices Manager ; « emails » = {\"compte\": \"…\", \"checklist\": \"…\"} pour le baromètre e-mails."
+}

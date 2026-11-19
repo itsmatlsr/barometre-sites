@@ -1,0 +1,8 @@
+service,gabarit,url
+Boutique A,Accueil,https://www.boutique-a.example/
+Boutique A,Collection,https://www.boutique-a.example/collections/all
+Boutique A,Produit,https://www.boutique-a.example/products/exemple
+Boutique A,Panier,https://www.boutique-a.example/cart
+Boutique A,Recherche,https://www.boutique-a.example/search?q=exemple
+Boutique A,Compte,https://www.boutique-a.example/account
+Boutique A,Page de contenu,https://www.boutique-a.example/pages/livraison

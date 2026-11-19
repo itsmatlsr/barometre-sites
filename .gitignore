@@ -1,0 +1,22 @@
+# Résultats et pages produites : ils citent les sites mesurés, ils restent sur votre poste
+resultats/
+suivi-barometre.html
+livrables/
+
+# Dépendances installées
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# Votre parc et vos décisions : propres à vos sites. Retirez ces lignes pour les versionner dans un dépôt PRIVÉ.
+config/parc.json
+config/decisions.json
+config/suivi.json
+
+# Secrets et réglages locaux
+.env
+.env.*
+*.key
+.claude/settings.local.json
+.DS_Store
