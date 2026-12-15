@@ -15,6 +15,7 @@ import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { renvoiVersAccueil } from './rendu.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 export const ESM = ['color-contrast', 'color-contrast-enhanced', 'image-alt', 'image-redundant-alt', 'input-image-alt',
@@ -75,6 +76,10 @@ for (const e of ecrans) {
     const finale = page.url();
     if (new URL(finale).host !== hote) {
       ligne = ['NT', 'NT', `non testé : quitte le site (${new URL(finale).host}), compte client hébergé par Shopify`];
+      esm.push([e.service, e.gabarit, e.url, finale, 'non testé']);
+    } else if (renvoiVersAccueil(e.url, finale)) {
+      // thème qui renvoie /cart vers l'accueil (panier en tiroir) : ne pas noter l'accueil sous le nom de l'écran
+      ligne = ['NT', 'NT', `non testé : renvoyé vers l'accueil (${new URL(finale).pathname}${new URL(finale).search})`];
       esm.push([e.service, e.gabarit, e.url, finale, 'non testé']);
     } else if (!rep || rep.status() >= 400) {
       ligne = ['NT', 'NT', `non testé : code ${rep ? rep.status() : 'aucune réponse'}`];

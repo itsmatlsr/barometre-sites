@@ -58,6 +58,9 @@ _MAILS_ACTIFS = any(x["cat"] == "CRM" for x in _JOURNAL["services"]) and (RACINE
 
 
 from parc import EMAILS as _EMAILS  # noqa: E402
+from parc import CFG as _CFG  # noqa: E402
+# Avec eServices Manager, ESM est le tableau de bord du client et de sa direction ; la page garde le développement et l'expert
+AVEC_ESM: bool = bool(_CFG.get("eservices_manager"))
 
 
 CHECKLIST_EMAIL = _EMAILS.get("checklist") or "checklist e-mail"

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: report-esm
+expected_outcome: |
+  La skill se déclenche, calcule d'abord les changements avec scripts/changements_esm.py, vérifie que la personne est connectée à eServices Manager (sans jamais saisir d'identifiant), ne vise jamais un audit du robot et ne lance aucun robot ni audit automatique.

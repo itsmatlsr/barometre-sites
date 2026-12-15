@@ -15,6 +15,7 @@ import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { renvoiVersAccueil } from './rendu.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -64,6 +65,8 @@ for (const e of ecrans) {
     if (new URL(page.url()).hostname !== new URL(e.url).hostname) throw new Error('quitte le site (compte client hébergé par Shopify)');
     if (!rep || rep.status() >= 400) throw new Error(`code ${rep ? rep.status() : '?'}`);
     await pause(6000);
+    // thème qui renvoie l'écran vers l'accueil (panier en tiroir sur /?cart=true) : ne pas noter l'accueil à sa place
+    if (renvoiVersAccueil(e.url, page.url())) throw new Error(`renvoyé vers l'accueil (${new URL(page.url()).pathname}${new URL(page.url()).search}) : écran non testé`);
     if (/cf-challenge|Just a moment|verify you are human|connexion doit être vérifiée/i.test(await page.title() + ' ' + (await page.evaluate(() => document.body?.innerText.slice(0, 600) || ''))))
       throw new Error('vérification anti-robot affichée : non contournée');
     // capture pleine page, gardée HORS du dépôt (contenu des sites clients), pour la lecture visuelle indépendante

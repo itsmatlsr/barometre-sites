@@ -1,0 +1,4 @@
+#!/bin/sh
+# Avant chaque push (environ 30 s) : les tests sans réseau. La CI les rejoue sur GitHub.
+echo "Tests avant le push (npm test)…"
+npm test --silent || { echo "Tests en échec : push annulé. Corriger, ne pas contourner avec --no-verify."; exit 1; }

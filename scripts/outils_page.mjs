@@ -13,6 +13,7 @@
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { renvoiVersAccueil } from './rendu.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
@@ -90,6 +91,7 @@ for (const e of ecrans) {
   try {
     const rep = await page.goto(e.url, { waitUntil: 'load', timeout: 45000 });
     if (new URL(page.url()).hostname !== new URL(e.url).hostname) throw new Error('quitte le site : compte client hébergé par Shopify');
+    if (renvoiVersAccueil(e.url, page.url())) throw new Error(`renvoyé vers l'accueil (${new URL(page.url()).pathname}${new URL(page.url()).search}) : écran non testé`);
     if (!rep || rep.status() >= 400) throw new Error(`code ${rep ? rep.status() : '?'}`);
     await pause(6000);
     await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 800) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 150)); } });
@@ -127,6 +129,7 @@ if (!args.includes('--sans-lighthouse')) {
       const r = await lighthouse(e.url, { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: ['performance', 'accessibility', 'best-practices', 'seo'] });
       const c = r.lhr.categories;
       if (r.lhr.runtimeError) throw new Error(r.lhr.runtimeError.message);
+      if (renvoiVersAccueil(e.url, r.lhr.finalDisplayedUrl || r.lhr.finalUrl)) throw new Error("renvoyé vers l'accueil : écran non testé");
       p.lighthouse = { performance: Math.round(c.performance.score * 100), accessibilite: Math.round(c.accessibility.score * 100),
         bonnes_pratiques: Math.round(c['best-practices'].score * 100), seo: Math.round(c.seo.score * 100),
         lcp_s: Math.round(r.lhr.audits['largest-contentful-paint'].numericValue / 100) / 10, cls: Math.round(r.lhr.audits['cumulative-layout-shift'].numericValue * 1000) / 1000,

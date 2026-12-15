@@ -21,6 +21,14 @@ const HORS = process.argv[2];
 const seul = process.argv.includes('--service') ? process.argv[process.argv.indexOf('--service') + 1] : null;
 mkdirSync(`${HORS}/paiement`, { recursive: true });
 const pause = ms => new Promise(ok => setTimeout(ok, ms));
+// Shopify sert /cart.js avec le type text/javascript (constaté le 15/12) alors que le corps est du JSON : on lit le
+// corps sans se fier à l'en-tête. Un 429 ou un corps qui n'est pas du JSON laisse le site « non testé ».
+async function lireJson(rep, quoi) {
+  if (rep.status() === 429) throw new Error(`${quoi} : limite de requêtes (429), non contournée`);
+  const corps = await rep.text();
+  try { return JSON.parse(corps); }
+  catch { throw new Error(`${quoi} non lisible en JSON (code ${rep.status()}, ${rep.headers()['content-type'] || 'sans type'})`); }
+}
 const ecrans = readFileSync(`${RACINE}scripts/ecrans_en_ligne.csv`, 'utf8').trim().split('\n').slice(1).map(l => {
   const [service, gabarit, ...u] = l.split(','); return { service, gabarit, url: u.join(',') };
 });
@@ -50,9 +58,10 @@ for (const nom of [...new Set(ecrans.map(e => e.service))]) {
     if (!vid) throw new Error('article introuvable sur la fiche produit');
     await rq.post(base + 'cart/clear.js');
     const add = await rq.post(base + 'cart/add.js', { data: { items: [{ id: Number(vid), quantity: 1 }] } });
-    const cr = await rq.get(base + 'cart.js', { headers: { Accept: 'application/json' } });
-    if (!(cr.headers()['content-type'] || '').includes('json')) throw new Error(`cart.js non servi en JSON (code ${cr.status()})`);
-    const cart = await cr.json();
+    if (add.status() === 429) throw new Error('ajout au panier : limite de requêtes (429), non contournée');
+    if (!add.ok()) throw new Error(`ajout au panier refusé (code ${add.status()}) : panier non mesuré`);
+    const cart = await lireJson(await rq.get(base + 'cart.js', { headers: { Accept: 'application/json' } }), 'cart.js');
+    if (!Array.isArray(cart.items)) throw new Error('cart.js sans liste d\'articles');
     let rates = null;
     const rr = await rq.get(base + 'cart/shipping_rates.json?shipping_address%5Bzip%5D=75001&shipping_address%5Bcountry%5D=France', { headers: { Accept: 'application/json' } });
     try { rates = rr.ok() ? await rr.json() : { erreur: rr.status() }; } catch { rates = { erreur: 'réponse non JSON' }; }

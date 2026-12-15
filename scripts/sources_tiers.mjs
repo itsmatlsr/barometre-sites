@@ -23,6 +23,7 @@ import { Playwright } from '@siteimprove/alfa-playwright';
 import { Audit } from '@siteimprove/alfa-act';
 import Rules from '@siteimprove/alfa-rules';
 import { fileURLToPath } from 'node:url';
+import { renvoiVersAccueil, tiroirPanierVisible } from './rendu.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const [ENGINE, HORS] = process.argv.slice(2, 4);
@@ -86,6 +87,16 @@ for (const e of ecrans) {
     // refus des cookies (choix le plus protecteur), seul clic du passage
     const refus = page.locator('button, a').filter({ hasText: /^(tout refuser|refuser( tout| tous les cookies)?|continuer sans accepter|reject all|decline)$/i }).first();
     if (await refus.count()) { await refus.click({ timeout: 3000 }).catch(() => {}); await pause(1500); }
+    // écran renvoyé vers l'accueil (thème qui ouvre le panier en tiroir sur /?cart=true) : on garde la capture du
+    // tiroir s'il est affiché, mais aucun outil ne note l'accueil sous le nom de l'écran demandé
+    if (renvoiVersAccueil(e.url, page.url())) {
+      const vers = new URL(page.url()).pathname + new URL(page.url()).search;
+      for (const f of [`${HORS}/dom/${nomf}.html`, `${HORS}/captures/${nomf}__haut.jpg`, `${HORS}/captures/${nomf}.jpg`]) rmSync(f, { force: true });
+      const tiroir = await tiroirPanierVisible(page);
+      if (tiroir) await page.screenshot({ path: `${HORS}/captures/${nomf}__haut.jpg`, type: 'jpeg', quality: 70 }).catch(() => {});
+      r._affichage = tiroir ? `tiroir de panier sur l'accueil : « ${tiroir} »` : 'aucun tiroir de panier visible';
+      throw new Error(`renvoyé vers l'accueil (${vers})${tiroir ? ', panier affiché en tiroir (capture du tiroir gardée)' : ''} : écran non testé`);
+    }
     // Escape ferme les fenêtres d'inscription qui recouvrent la page
     await page.keyboard.press('Escape').catch(() => {}); await pause(500);
 
@@ -101,7 +112,7 @@ for (const e of ecrans) {
       g.sidecar = { resources: [], events: [], pageInfo: $.extractPageInfo(), plainText: new XMLSerializer().serializeToString(document) };
       g.tests = rules; g.criteria = subset;
       const arr = await g.analyze(subset).then(x => g.synthesize_results(x));
-      return (Array.isArray(arr) ? arr : []).map(x => ({ id: String(x.id ?? x.criterion ?? ''), result: x.result, n: (x.details || []).length, ex: (x.details || []).slice(0, 1).map(d => String(d.comment || d.text || d.message || '').slice(0, 80)) }));
+      return (Array.isArray(arr) ? arr : []).map(x => ({ id: String(x.id ?? x.criterion ?? ''), result: x.result, n: (x.details || []).length, ex: (x.details || []).slice(0, 1).map(d => { const t = document.createElement('textarea'); t.innerHTML = String(d.comment || d.text || d.message || ''); return t.value.slice(0, 80); }) }));
     }, { libSources, rules, subset: SUBSET }), pause(60000).then(() => { throw new Error('moteur Opquast : délai dépassé'); })]).catch(err => ({ erreur: String(err.message).slice(0, 100) }));
     if (Array.isArray(oq)) {
       for (const x of oq) {

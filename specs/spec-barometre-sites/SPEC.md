@@ -29,7 +29,7 @@ Mandat et opportunité. Les sites e-commerce que l'agence conçoit et fait vivre
   - **success:** Les étapes referentiel, moteur, mesure, releve et sources produisent `resultats/<outil>-<date>/` pour chaque site ; une étape en échec se reprend avec `--depuis`.
 - **CAP-4**
   - **intent:** Des lectures IA indépendantes servent de source probabiliste, retenues seulement si leur preuve est retrouvée.
-  - **success:** Une réponse « conforme » dont la citation n'est pas retrouvée mot pour mot est rejetée par `verifier_citations.py`.
+  - **success:** Une réponse « conforme » dont la citation n'est pas retrouvée mot pour mot est rejetée par `verifier_citations.py`, qui vérifie chaque lecture contre les fichiers de son propre passage ; à la fusion, une réponse NT n'efface jamais un C, NC ou NA d'un passage précédent. Les règles 36 et 52 sont conformes si les CGV ou les politiques de livraison et de retour donnent l'information (protocole Opquast).
 - **CAP-5**
   - **intent:** Chaque écart entre sources reçoit une décision écrite selon le protocole Opquast.
   - **success:** `ecarts_sans_decision.py` renvoie 0 après la synthèse.

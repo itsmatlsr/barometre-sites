@@ -13,6 +13,7 @@
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { renvoiVersAccueil } from './rendu.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = readFileSync(`${RACINE}scripts/controles_page.js`, 'utf8');
@@ -50,6 +51,8 @@ for (const e of ecrans) {
     fiche.statut_http = rep ? rep.status() : null;
     if (new URL(fiche.url_finale).host !== new URL(e.url).host) {
       fiche.non_teste = `quitte le site (${new URL(fiche.url_finale).host}) : compte client hébergé par Shopify`;
+    } else if (renvoiVersAccueil(e.url, fiche.url_finale)) {
+      fiche.non_teste = `renvoyé vers l'accueil (${new URL(fiche.url_finale).pathname}${new URL(fiche.url_finale).search}) : thème qui affiche cet écran en tiroir`;
     } else if (!rep || rep.status() >= 400) {
       fiche.non_teste = `code ${rep ? rep.status() : 'aucune réponse'}`;
     } else {

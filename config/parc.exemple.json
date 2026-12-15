@@ -27,5 +27,5 @@
     "date": "",
     "_aide": "date (ex. 12/11) à laquelle l'arbitre a validé le contre-examen et les décisions du relevé ; vide = les livrables disent « à valider »"
   },
-  "_aide_avance": "Facultatif : « eservices_manager » = {\"organisation\": \"…\", \"auditeur\": \"code court de l'auditeur\", \"audits\": \"referentiel/audits-esm.json\"} si vous utilisez eServices Manager ; « emails » = {\"compte\": \"…\", \"checklist\": \"…\"} pour le baromètre e-mails."
+  "_aide_avance": "Facultatif : « eservices_manager » = {\"organisation\": \"…\", \"auditeur\": \"code court de l'auditeur\", \"audits\": \"referentiel/audits-esm.json\"} si vous utilisez eServices Manager : ESM devient alors le tableau de bord du client et de sa direction (un audit par boutique et par passage), et la page de suivi garde les vues Développement et Expert qualité. Sans ce réglage, tout passe par la page de suivi (quatre vues) et une page par boutique."
 }

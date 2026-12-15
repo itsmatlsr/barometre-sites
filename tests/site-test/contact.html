@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Contact - Boutique de test</title></head>
+<body>
+<main>
+<h1>Nous contacter</h1>
+<!-- comme une application tierce : le formulaire arrive après le chargement, dans un cadre -->
+<div id="appli"></div>
+</main>
+<script>
+setTimeout(() => {
+  const f = document.createElement('iframe');
+  f.src = 'cadre-contact.html'; f.width = 600; f.height = 400;
+  document.getElementById('appli').appendChild(f);
+}, 800);
+</script>
+</body>
+</html>

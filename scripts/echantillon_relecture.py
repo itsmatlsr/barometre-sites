@@ -9,6 +9,8 @@ Usage :
   python3 scripts/echantillon_relecture.py --tirer [--n 30] [--graine 2026]   # écrit docs/relecture/echantillon-<date>.csv
   python3 scripts/echantillon_relecture.py --bilan docs/relecture/echantillon-<date>.csv
 Dans le CSV, remplir « verdict_humain » (C, NC ou NA) et, si besoin, « commentaire ». Séparateur « ; », s'ouvre dans Excel.
+« accepté en bloc » note une décision acceptée par la personne sans la relire une à une : elle est comptée à part et
+n'entre jamais dans le taux d'erreur (on ne publie pas un 0 % qui n'a pas été mesuré).
 """
 from __future__ import annotations
 
@@ -48,6 +50,9 @@ def tirer(n: int, graine: int) -> int:
 def bilan(fichier: Path) -> int:
     lignes = list(csv.DictReader(fichier.open(encoding="utf-8-sig"), delimiter=";"))
     faites = [l for l in lignes if l["verdict_humain"].strip().upper() in ("C", "NC", "NA")]
+    en_bloc = [l for l in lignes if l["verdict_humain"].strip().lower().startswith("accepté en bloc")]
+    if en_bloc:
+        print(f"{len(en_bloc)} / {len(lignes)} décisions acceptées en bloc, sans relecture une à une : pas de taux d'erreur mesuré pour elles.")
     if not faites:
         print("Aucun verdict humain rempli pour l'instant.")
         return 1

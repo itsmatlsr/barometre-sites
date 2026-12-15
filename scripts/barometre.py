@@ -43,6 +43,8 @@ import time
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RACINE / "scripts"))
+from parc import CFG  # noqa: E402
 ORDRE = ["referentiel", "moteur", "mesure", "releve", "sources", "synthese"]
 # Moteur libre Opquast devtools, épinglé sur une version précise (0.7.2 du 28/10/2026) pour que deux postes
 # obtiennent les mêmes statuts. Pour changer de version : mettre le nouveau commit ici et supprimer <hors>/opquast-devtools.
@@ -88,8 +90,14 @@ def etapes(hors: Path, service: list[str]) -> dict[str, list[list[str]]]:
             py + ["scripts/fusion_scripts.py"],
             py + ["scripts/etat_barometre.py"],
             py + ["scripts/lecture_critique.py"],
+            py + ["scripts/exporter_csv.py"],
+            py + ["scripts/plan_aq.py"],
             py + ["scripts/generer_suivi.py"],
-            py + ["scripts/exporter_csv.py"]],
+            py + ["scripts/generer_boutiques.py"],
+            py + ["scripts/generer_rapports.py"],
+            nd + ["scripts/rapports_pdf.mjs", "@dernier:rapports"]]
+        # avec eServices Manager : la feuille de route du passage (un audit par boutique), saisie ensuite par l'agent ESM avec l'accord de la personne
+        + ([py + ["scripts/passage_esm.py"]] if CFG.get("eservices_manager") else []),
     }
 
 
@@ -191,6 +199,11 @@ def main() -> int:
             cmd = resoudre(cmd)
             print("  $", " ".join(f'"{c}"' if " " in c else c for c in cmd), flush=True)
             if a.essai:
+                continue
+            manque = next((c for c in cmd if c.startswith("@dernier:")), None)
+            if manque:
+                # rien à lire (aucun site mesuré, aucun rapport écrit) : sauter plutôt que planter
+                print(f"  sauté : aucun dossier resultats/{manque.split(':', 1)[1]}-<date>", flush=True)
                 continue
             t = time.time()
             r = subprocess.run(cmd, cwd=RACINE)

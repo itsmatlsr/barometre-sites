@@ -3,7 +3,7 @@
 manque. Ne modifie RIEN sans --installer, et --installer ne doit être lancé qu'après l'accord explicite de la personne
 (la skill barometre-sites lui montre d'abord la liste produite ici).
 
-Vérifie : Node.js 22 ou plus et npm ; les paquets npm du projet (package.json, versions épinglées) ; le navigateur
+Vérifie : Node.js 22 ou plus et npm 11 ou plus ; les paquets npm du projet (package.json, versions épinglées) ; le navigateur
 Chromium de Playwright ; Python 3.10 ou plus et l'environnement .venv avec ses paquets (requirements.txt) ; les outils
 système git, curl, dig, xmllint, pdftotext, pdftoppm et pdfinfo ; le moteur libre Opquast devtools (construit par
 l'étape « moteur », signalé ici seulement).
@@ -57,7 +57,10 @@ def main() -> int:
     nv = sortie(["node", "-v"])
     lignes.append(("Node.js 22 ou plus", version(nv) >= (22, 0), nv or "absent",
                    "brew install node" if MAC else "installer Node.js 22 (https://nodejs.org)"))
-    lignes.append(("npm", bool(sortie(["npm", "-v"])), sortie(["npm", "-v"]) or "absent", "fourni avec Node.js"))
+    v_npm = sortie(["npm", "-v"])
+    # package-lock.json est écrit par npm 11 : npm 10 (livré avec Node 22) refuse « npm ci » sur ce fichier
+    npm_ok = bool(v_npm) and v_npm.split(".")[0].isdigit() and int(v_npm.split(".")[0]) >= 11
+    lignes.append(("npm 11 ou plus", npm_ok, v_npm or "absent", "npm install -g npm@11"))
 
     pkg = json.loads((RACINE / "package.json").read_text(encoding="utf-8"))
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}

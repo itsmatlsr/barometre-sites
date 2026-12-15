@@ -59,6 +59,8 @@ from suivi_emails import (  # noqa: E402, F401
     onglet_compte_email,
 )
 
+from suivi_commun import AVEC_ESM  # noqa: E402
+from suivi_vues import CSS_VUES, JS_VUES, nav_vues, onglet_client, onglet_developpement, onglet_direction  # noqa: E402
 from suivi_referentiels import (  # noqa: E402, F401
     onglet_referentiels,
 )
@@ -98,9 +100,9 @@ table.baro-table { min-width: 980px; }
 .viz-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; }
 .viz svg { max-width: 560px; }
 .viz { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
-  --v-1: #2a78d6; --v-c: #0ca30c; --v-nc: #d03b3b; --v-nt: #fab219; --v-na: #a8a69d; --v-af: #e2e0d8; --v-track: rgba(128,128,128,.12); }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .viz { --v-1: #3987e5; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); } }
-:root[data-theme="dark"] .viz { --v-1: #3987e5; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); }
+  --v-1: #17777c; --v-c: #3e9e45; --v-nc: #c9483b; --v-nt: #fab219; --v-na: #a8a69d; --v-af: #e2e0d8; --v-track: rgba(128,128,128,.12); }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .viz { --v-1: #4fc3c8; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); } }
+:root[data-theme="dark"] .viz { --v-1: #4fc3c8; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); }
 .viz figcaption { font: 600 13.5px/1.3 var(--f-body); margin-bottom: 6px; }
 .viz svg { width: 100%; height: auto; display: block; overflow: visible; }
 .viz .v-lab { font: 12px var(--f-body); fill: var(--muted); }
@@ -173,10 +175,15 @@ JS_ONGLETS = """
   var liens = document.querySelectorAll('.tabs a');
   var panneaux = document.querySelectorAll('.tab');
   function montrer() {
-    var id = (location.hash || '#ensemble').slice(1);
-    if (!document.getElementById(id)) id = 'ensemble';
+    var premier = document.querySelector('.tabs-vues a');
+    var defaut = premier ? premier.getAttribute('href').slice(1) : 'ensemble';
+    var id = (location.hash || '#' + defaut).slice(1);
+    if (!document.getElementById(id) || !document.getElementById(id).classList.contains('tab')) id = defaut;
+    var vue = ['direction', 'client', 'developpement'].indexOf(id) >= 0 ? id : 'expert';
+    document.body.setAttribute('data-vue', vue);
     panneaux.forEach(function (p) { p.hidden = p.id !== id; });
     liens.forEach(function (a) { a.setAttribute('aria-selected', a.getAttribute('href') === '#' + id ? 'true' : 'false'); });
+    var ex = document.getElementById('t-ensemble-expert'); if (ex) ex.setAttribute('aria-selected', vue === 'expert' ? 'true' : 'false');
   }
   function caler() { var n = document.querySelector('.tabs-nav'); if (n && location.hash) n.scrollIntoView({ block: 'start' }); }
   window.addEventListener('hashchange', function () { montrer(); caler(); });
@@ -269,7 +276,7 @@ def onglet_etat() -> str:
         o.append(f'<tr data-statut="{filtre.strip()}" data-theme="{e(ref["theme"])}"><td class="num">{n}</td><td>{e(ref["titre"])}'
                  f'<br><small>{e(ref["theme"])} · {e(ref["methode"] or "")}</small></td>' + "".join(cells) + f'<td>{e(reco)}</td></tr>')
     o.append('</tbody></table></div>')
-    for compte, crits in d.get("emails", {}).items():
+    for compte, crits in (d.get("emails", {}) if _MAILS_ACTIFS else {}).items():  # volet e-mails seulement s'il est actif (AD-4)
         st = [v["statut"] for v in crits.values()]
         o.append(f'<h3>E-mails : {e(compte)}</h3><p class="note">41 critères de la {CHECKLIST_EMAIL} sur 6 écrans (popup, pied de page, bienvenue, '
                  f'panier abandonné, post-achat, dernière campagne) : {st.count("NC")} critères non conformes sur au moins un écran, {st.count("C")} conformes partout. '
@@ -323,11 +330,15 @@ def vue_ensemble(reseau: dict, dates: dict) -> str:
             o.append('</ul></div>')
         o.append('</div>')
     o.append('</section>')
-    o.append('<section><h2>Historique Git</h2><ol class="timeline">')
-    for h, d, m in git_log():
-        cls = ' class="merge"' if m.startswith("Fusion") else ""
-        o.append(f'<li{cls}><span class="hash">{e(h)}</span>{e(m)} <span class="when">{e(d)}</span></li>')
-    o.append('</ol></section><section><h2>Liens</h2><ul class="links">')
+    # historique Git affiché sauf si le journal du parc le désactive (« historique_git »: false) : les messages de
+    # commit parlent du travail interne, pas toujours destiné aux lecteurs de la page
+    if _JOURNAL.get("historique_git", True):
+        o.append('<section><h2>Historique Git</h2><ol class="timeline">')
+        for h, d, m in git_log():
+            cls = ' class="merge"' if m.startswith("Fusion") else ""
+            o.append(f'<li{cls}><span class="hash">{e(h)}</span>{e(m)} <span class="when">{e(d)}</span></li>')
+        o.append('</ol></section>')
+    o.append('<section><h2>Liens</h2><ul class="links">')
     for t, u, d in LIENS:
         o.append(f'<li><a href="{e(u)}">{e(t)}</a><small>{e(d)}</small></li>')
     o.append('</ul></section>')
@@ -344,8 +355,8 @@ ENTETE_PAR_DEFAUT = """<div class="wrap">
 
 
 def main() -> None:
-    # la page existante donne l'en-tête HTML et les styles ; sur un poste neuf, le modèle du dépôt
-    page = (PAGE if PAGE.exists() else RACINE / "referentiel" / "modele-suivi.html").read_text(encoding="utf-8")
+    # l'en-tête HTML et les styles viennent toujours du modèle de la skill (referentiel/modele-suivi.html)
+    page = (RACINE / "referentiel" / "modele-suivi.html").read_text(encoding="utf-8")
     reseau, dates = charger_reseau()
     axe = charger_axe()
     AXE.update(axe)
@@ -356,7 +367,7 @@ def main() -> None:
         remplir_tests(s, reseau, axe)
     tete = page[:page.index('<div class="wrap">')]
     tete = re.sub(r"/\* Onglets \*/.*?(?=@media \(prefers-reduced-motion)", "", tete, flags=re.S)
-    tete = tete.replace("@media (prefers-reduced-motion", CSS_ONGLETS.lstrip("\n") + "@media (prefers-reduced-motion", 1)
+    tete = tete.replace("@media (prefers-reduced-motion", CSS_ONGLETS.lstrip("\n") + CSS_VUES.lstrip("\n") + "@media (prefers-reduced-motion", 1)
     aujourdhui = max(dates.values()) if dates else ""
     gabarit = _JOURNAL.get("entete") or ENTETE_PAR_DEFAUT
     entete = gabarit.replace("{aujourdhui}", e(aujourdhui)).replace("{nb_sites}", str(len([x for x in SERVICES if x["cat"] == "E-commerce"])))
@@ -375,11 +386,11 @@ def main() -> None:
         nav.append('</ul></div><div class="tabs-sub"><span class="sub-label">E-mails</span><ul class="tabs">')
         nav += [f'<li><a id="t-{x["id"]}" role="tab" href="#{x["id"]}">{e(x["nom"])}<small>{TAUX_NAV(x["nom"])}</small></a></li>' for x in mails]
     nav.append('</ul></div></nav>')
-    corps = (entete + "\n".join(nav) + '\n<section class="tab" id="ensemble" role="tabpanel" aria-labelledby="t-ensemble">'
+    corps = (entete + nav_vues() + "\n".join(nav) + '\n' + ("" if AVEC_ESM else onglet_direction() + '\n' + onglet_client() + '\n') + onglet_developpement() + '\n<section class="tab" id="ensemble" role="tabpanel" aria-labelledby="t-ensemble">'
              + vue_ensemble(reseau, dates) + '</section>\n' + onglet_barometre_sites(reseau, dates) + "\n" + (onglet_barometre_emails() if mails else "") + "\n" + "\n".join(onglet(s, reseau) for s in SERVICES) + "\n" + onglet_etat() + "\n" + onglet_referentiels()
              + '\n  <footer>Sources : dépôt Git du projet, tests d\'accès, contrôles réseau (resultats/), protocole des règles Opquast. '
              + e(_JOURNAL.get("pied_de_page", "")) + ' Page générée par scripts/generer_suivi.py.</footer>\n</div>\n')
-    PAGE.write_text((tete + corps + JS_ONGLETS).replace(" — ", " - ").replace("—", "-"), encoding="utf-8")  # aucun tiret long dans le livrable, même cité
+    PAGE.write_text((tete + corps + JS_ONGLETS + JS_VUES).replace(" — ", " - ").replace("—", "-"), encoding="utf-8")  # aucun tiret long dans le livrable, même cité
     print(f"{PAGE.name} : {len(SERVICES)} onglets de service")
 
 if __name__ == "__main__":

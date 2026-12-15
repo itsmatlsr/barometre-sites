@@ -20,10 +20,12 @@ Mesure le taux de conformité Opquast V5 de chaque site d'un parc, chaque statut
 - Les décisions sur les écarts : générales dans `ANALYSE_SOURCES` de `scripts/lecture_critique.py`, propres à un site dans `config/decisions.json`.
 - L'enchaînement : `scripts/barometre.py`, une étape par liste de commandes dans `etapes()`.
 - La page de suivi : `scripts/generer_suivi.py` et les volets `scripts/suivi_*.py`, importés seulement vers le bas (`suivi_commun` ← `suivi_scores` ← volets ← page) ; règles dans `specs/spec-barometre-sites/architecture/ARCHITECTURE-SPINE.md`.
+- Qui regarde quoi : avec eServices Manager (`eservices_manager` dans `config/parc.json`), ESM est le tableau de bord du client et de sa direction (`scripts/passage_esm.py`, un audit par boutique et par passage) et la page garde Développement et Expert qualité (`scripts/suivi_vues.py`) ; sans ESM, la page a quatre vues. `scripts/generer_boutiques.py` écrit la page de chaque client, sans les autres boutiques. `scripts/generer_rapports.py` (puis `node scripts/rapports_pdf.mjs`) écrit les rapports PDF : parc, parc anonymisé, une boutique. Aucun montant en euros : le plan (`scripts/plan_aq.py`) reste en jours.
 
 ## Lancer et vérifier
 
-- Lancer les tests avec `npm test` (ou `python3 -m unittest discover -s tests` ; `python3 -m unittest` seul n'en trouve aucun) : 22 tests sans réseau, dont un site local passé dans Chromium (~20 s).
+- Lancer les tests avec `npm test` (ou `python3 -m unittest discover -s tests` ; `python3 -m unittest` seul n'en trouve aucun) : 50 tests sans réseau, dont un site local passé dans Chromium (~30 s).
+- Garde-fous Git : `git config core.hooksPath .githooks` une fois par clone. Le pre-commit lance `scripts/verifier_commit.py` (données personnelles, secrets, fichiers du dossier `--hors` dans les lignes ajoutées), le pre-push lance `npm test`, et la CI GitHub (`.github/workflows/tests.yml`) rejoue les deux. Ne jamais les contourner avec `--no-verify` : masquer la donnée, ou ajouter une adresse confirmée générique par la personne à `config/adresses-generiques.txt`.
 - Tester une modification sans réseau : `python3 scripts/barometre.py --hors ../hors --essai`, puis `--etapes synthese` sur une copie du dépôt, car la synthèse réécrit `resultats/*-<date du jour>/` et `suivi-barometre.html`.
 - Une modification de la synthèse ne doit pas changer les livrables : comparer `md5 resultats/barometre-<date>/*.csv` avant et après, sur les mêmes résultats.
 - Tester une source sur un site fictif en `.example`, qui ne répond pas : aucun site réel n'est contacté et le site doit finir « non testé », sans score.

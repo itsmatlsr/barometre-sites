@@ -48,6 +48,16 @@ def lecture(texte, motif, quoi):
     return ("C", masquer(f"{quoi} : « {ex[:150]} »"), "lecture") if ex else ("NC", f"{quoi} : introuvable dans les pages légales et d'aide relevées", "lecture")
 
 
+# 36 et 52 : le protocole admet l'information donnée avant la commande dans une page disponible (CGV, conditions de
+# livraison ou de retour). Les CGV relevées et les politiques Shopify publiques (souvent en anglais) suffisent donc :
+# « frais directs de renvoi à la charge du client » ou « return costs are the responsibility of the sender » (24/11).
+FRAIS_LIVRAISON = (r"(frais (de (port|livraison|transport)|d.(exp[ée]dition|envoi))|livraison (offerte|gratuite)|\d+[,.]?\d* ?€[^\n]{0,30}livraison"
+                   r"|(shipping|delivery) (costs?|charges?|fees?|rates?)|free (shipping|delivery))")
+FRAIS_RETOUR = (r"(frais (directs? )?de (retour|renvoi)|retours? (gratuit|offert)s?|(retour|renvoi)[^\n]{0,100}(à (la|sa) charge|aux frais|pris en charge)"
+                r"|(à (la|sa) charge|aux frais)[^\n]{0,60}(retour|renvoi)|return (shipping )?costs?|free returns?"
+                r"|costs?[^\n]{0,60}return\w*[^\n]{0,60}(responsibility|borne|paid))")
+
+
 def decider(nom, s, textes, parcours, emails):
     D = {}
     m = s.get("mesures_accueil", {})
@@ -111,7 +121,7 @@ def decider(nom, s, textes, parcours, emails):
         mes(38, "C" if mod else "NT", "Panier : " + mod if mod else "Panier : commandes de quantité et de suppression non reconnues dans le balisage du thème, à vérifier à l'œil")
     else:
         for n in (31, 32, 38):
-            mes(n, "NT", "Panier non relevé sur ce site (ajout au panier non abouti pendant le relevé)")
+            mes(n, "NT", f"Panier non relevé sur ce site ({s.get('panier_non_teste') or 'ajout au panier non abouti pendant le relevé'})")
     mes(41, "C", "La page de paiement Shopify affiche le sous-total, la livraison et le total avant validation (relevé du parcours)")
     pr = s.get("produit") or {}
     if pr:
@@ -134,7 +144,7 @@ def decider(nom, s, textes, parcours, emails):
         mes(65, "C" if ep.get("variantes_indisponibles") else "NT", "Variantes épuisées marquées (désactivées et libellées)" if ep.get("variantes_indisponibles") else "Aucune variante épuisée sur la fiche relevée")
     D.update({
         "35": list(lecture(tout, r"(\d+ ?(à|-) ?\d+ jours|jours ouvr\w+|délai de livraison|livr\w+ (en|sous) \d+)", "Délai de livraison")),
-        "36": list(lecture(tout, r"(frais de (port|livraison)|livraison (offerte|gratuite)|\d+[,.]?\d* ?€[^\n]{0,30}livraison)", "Frais de livraison")),
+        "36": list(lecture(tout, FRAIS_LIVRAISON, "Frais de livraison (CGV ou conditions de livraison, admises par le protocole)")),
         "43": list(lecture(tout, r"(service (après-vente|client)|SAV)", "Service après-vente")),
         "44": list(lecture(tout, r"(d[ée]bit\w*|encaiss\w+|prélev\w+)[^\n]{0,80}(commande|exp[ée]di|paiement|carte)", "Conditions de débit")),
         "45": list(lecture(tout, r"(garantie l[ée]gale de conformit|garantie des vices|garantie commerciale)", "Garanties")),
@@ -143,7 +153,7 @@ def decider(nom, s, textes, parcours, emails):
         "49": list(lecture(tout, r"(Shopify Payments|Stripe|PayPal|Adyen|Alma|Klarna|prestataire de paiement|établissement bancaire)", "Prestataire des transactions")),
         "50": list(lecture(tout, r"(m[ée]diat(eur|ion) (de la )?consommation|r[èe]glement des litiges|plateforme (européenne )?(de )?r[èe]glement)", "Recours en cas de litige (médiation)")),
         "51": list(lecture(tout, r"(retour\w*[^\n]{0,120}(adresse|à renvoyer|à l.adresse|envoy\w+ à))", "Adresse et conditions de retour")),
-        "52": list(lecture(tout, r"(frais de retour|retours? (gratuit|offert)s?|retour[^\n]{0,100}(à la charge|aux frais) (du client|de l.acheteur|du consommateur))", "Frais de retour")),
+        "52": list(lecture(tout, FRAIS_RETOUR, "Frais de retour (CGV ou conditions de retour, admises par le protocole)")),
         "53": list(lecture(re.sub(r"[^\n]*(Cnil|CNIL)[^\n]*", "", tout), r"(r[ée]clamation\w*[^\n]{0,120}(adress|envoy|contact|service|formulaire|par (e-?mail|courrier|t[ée]l))|(adress|envoy)\w*[^\n]{0,60}r[ée]clamation)", "Dépôt et traitement des réclamations")),
         "54": list(lecture(tout, r"(rembours\w+)[^\n]{0,200}(\d+ jours|r[ée]tractation|délai)", "Conditions de remboursement")),
         "208": list(lecture(tout, r"(paiement[^\n]{0,80}s[ée]curis|s[ée]curis\w*[^\n]{0,60}paiement|3D ?Secure|transactions?[^\n]{0,60}(chiffr|crypt|SSL|TLS))", "Sécurité des transactions")),

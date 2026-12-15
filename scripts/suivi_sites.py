@@ -225,7 +225,7 @@ def bloc_lecture(nom: str, sid: str) -> tuple[str, str]:
                 f'<p><strong>Constat.</strong> {e(x["constat"])}</p><p><strong>Pourquoi.</strong> {e(x["pourquoi"])}</p>'
                 f'<p><strong>Que faire.</strong> {reco(x["recommandation"], x["regle"])}</p>'
                 f'<p><strong>Statut à retenir.</strong> {statut(x)}{" " + pastille("afaire", f"à arbitrer par {ARBITRE}") if x.get("a_arbitrer") else ""}</p><p><strong>Audit.</strong> {liens_ecart(x, nom, sid) or "-"}</p></div>')
-    o = ['<p class="note">Atelier « 3 résultats intéressants » du support J2. Pour chaque écart : le constat, pourquoi c\'est un faux positif, '
+    o = ['<p class="note">Trois résultats intéressants par site. Pour chaque écart : le constat, pourquoi c\'est un faux positif, '
          'un faux négatif ou autre chose, ce qu\'il faut faire, et le statut à retenir dans le baromètre. '
          f'Sur les règles mesurées à la fois par le robot et nos scripts, ils sont d\'accord {l["accords_robot_scripts"]} fois.</p>',
          '<h4>Les 3 résultats intéressants</h4><div class="trois">' + "".join(carte(x) for x in l["trois_interessants"]) + '</div>']
@@ -662,7 +662,7 @@ REF_SITES = f"""
 <div class="tbl"><table class="compact refs"><thead><tr><th>Référentiel</th><th>Ce que c'est</th><th>Pourquoi on l'utilise</th><th>Comment on le vérifie</th></tr></thead><tbody>
 <tr><td><strong>Opquast « Qualité numérique » V5</strong><br><small>245 règles</small></td>
 <td>Bonnes pratiques de qualité web, collaboratives et en licence ouverte, en 14 thèmes : contenus, formulaires, e-commerce, sécurité, données personnelles… Chaque règle se vérifie par oui ou non.</td>
-<td>C'est le référentiel de la formation et il couvre <strong>toute la qualité d'un site</strong>, pas seulement l'accessibilité. Ses règles e-commerce (39) collent à des boutiques en ligne. Les mêmes règles sur chaque site rendent les 6 sites comparables.</td>
+<td>C'est le référentiel retenu et il couvre <strong>toute la qualité d'un site</strong>, pas seulement l'accessibilité. Ses règles e-commerce (39) collent à des boutiques en ligne. Les mêmes règles sur chaque site rendent les 6 sites comparables.</td>
 <td>Trois volets : 82 par nos scripts (déterministe), 65 par le robot Opquast basics d'eServices Manager (probabiliste), dont 20 contre-examinées à la main ; 128 écartées pour l'instant (voir ci-dessous).</td></tr>
 <tr><td><strong>WCAG 2.1 A et AA</strong><br><small>via axe-core</small></td>
 <td>Les règles internationales d'accessibilité du W3C. « A » est le minimum, « AA » le niveau attendu par la loi. axe-core (Deque, open source) vérifie automatiquement les critères mesurables.</td>

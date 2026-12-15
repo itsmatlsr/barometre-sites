@@ -17,13 +17,18 @@ companions: [../SPEC.md]
 
 ## Design Paradigm
 
-Couches, chacune dans un module de `scripts/` : `suivi_commun` (journal du parc, état partagé, outils HTML et SVG) ← `suivi_scores` (taux et notes) ← `suivi_sites`, `suivi_emails`, `suivi_referentiels` (volets) ← `generer_suivi` (page et point d'entrée).
+Couches, chacune dans un module de `scripts/` : `suivi_commun` (journal du parc, état partagé, outils HTML et SVG) ← `suivi_scores` (taux et notes) ← `suivi_sites`, `suivi_emails`, `suivi_referentiels`, `suivi_vues` (volets ; `suivi_vues` : vues direction, client et développement, en langage simple, lues aussi dans le dernier `resultats/plan-aq-*/` ; direction et client seulement sans eServices Manager, `AVEC_ESM` de `suivi_commun`) ← `generer_suivi` et `generer_boutiques` (une page par client, au même niveau que la page de suivi) ← `generer_suivi` (page et point d'entrée).
 
 ```mermaid
 graph TD
   page[generer_suivi.py : page, onglet, main] --> sites[suivi_sites.py]
   page --> emails[suivi_emails.py]
   page --> refs[suivi_referentiels.py]
+  page --> vues[suivi_vues.py]
+  boutiques[generer_boutiques.py : une page par client] --> vues
+  boutiques --> commun
+  vues --> scores
+  vues --> commun
   page --> scores[suivi_scores.py]
   page --> commun[suivi_commun.py]
   sites --> scores

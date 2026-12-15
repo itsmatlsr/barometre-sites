@@ -10,7 +10,7 @@ Mesure répétable de la qualité de sites web selon les **245 règles Opquast V
 ## Ce qu'il faut
 
 - macOS ou Linux (Windows : passer par WSL avec Ubuntu).
-- Node.js 22 ou plus, Python 3.10 ou plus, git, curl, dig, xmllint, poppler. Le script de vérification dit ce qui manque et comment l'installer.
+- Node.js 22 ou plus avec npm 11 ou plus (`npm install -g npm@11` si besoin), Python 3.10 ou plus, git, curl, dig, xmllint, poppler. Le script de vérification dit ce qui manque et comment l'installer.
 - Environ 550 Mo d'espace disque pour les outils (paquets npm, navigateur Chromium, environnement Python).
 - Claude Code de préférence. Le baromètre marche aussi avec un autre assistant (Mistral, Codex, Gemini, Cursor) : voir `.claude/skills/barometre-sites/INSTALLER-AVEC-UN-ASSISTANT-IA.md`.
 - Facultatif : le connecteur MCP Opquast dans Claude (protocole détaillé des règles) et un compte eServices Manager.
@@ -22,6 +22,8 @@ git clone <adresse du dépôt> barometre-sites
 cd barometre-sites
 python3 scripts/verifier_installation.py --hors ../hors
 ```
+
+Garde-fous Git (une fois par clone) : `git config core.hooksPath .githooks`. Avant chaque commit, `scripts/verifier_commit.py` bloque e-mails et téléphones de personnes, secrets et fichiers du dossier `--hors` ; avant chaque push, `npm test` rejoue les tests. La CI GitHub (`.github/workflows/tests.yml`) refait les deux à chaque push.
 
 Le script ne modifie rien : il liste ce qui est présent et ce qui manque. Pour installer ce qui manque (paquets npm sans leurs scripts d'installation, Chromium de Playwright, environnement Python, outils système par Homebrew ou apt) :
 
@@ -42,7 +44,7 @@ N'auditez que des sites que vous avez le droit d'auditer.
    - `plateforme_par_defaut` ou `sites.<nom>.plateforme` : `shopify` active les sources propres à Shopify (politiques publiques, API panier) ;
    - `sites.<nom>.compte_hors_site` : `true` si la page compte quitte le site (comptes clients hébergés par Shopify, SSO) ;
    - `publication` : adresse d'un Artifact Claude à mettre à jour, push Git automatique ou non ;
-   - `eservices_manager` : seulement si vous utilisez eServices Manager.
+   - `eservices_manager` : seulement si vous utilisez eServices Manager. ESM devient alors le tableau de bord du client et de sa direction (un audit par boutique et par passage), et la page de suivi garde les vues Développement et Expert qualité.
 3. Vérifiez : `python3 scripts/parc.py` affiche le parc lu et signale toute incohérence.
 
 ## Lancer
@@ -71,7 +73,7 @@ Le dossier `--hors` (ici `../hors`) reçoit ce qui ne doit pas entrer dans Git :
 ## Questions fréquentes
 
 - **Mes sites ne sont pas sur Shopify.** Tout marche, sauf deux sources (politiques publiques et API panier Shopify), sautées automatiquement si la plateforme n'est pas `shopify`.
-- **Je n'ai pas eServices Manager.** Il est facultatif : sans lui, le robot Opquast basics manque comme source, le reste tourne.
+- **Je n'ai pas eServices Manager.** Il est facultatif : sans lui, le robot Opquast basics manque comme source, le reste tourne, et la page de suivi montre les quatre vues (Direction, Client, Développement, Expert qualité). Chaque client reçoit sa page, `resultats/boutiques-<date>/<id>.html`, qui ne nomme aucune autre boutique.
 - **Je n'ai pas le connecteur Opquast.** Le protocole de chaque règle est public : `https://checklists.opquast.com/fr/qualite-numerique/<slug>` (slug dans `referentiel/opquast-checklist-v5.json`).
 - **Une étape a échoué pendant la nuit.** Lire `resultats/journal-barometre-<date>.log`, corriger, puis `--depuis <étape>`.
 - **Mes résultats sont-ils versionnés ?** Non par défaut : `resultats/` et la page de suivi sont exclus de Git, car ils citent les sites mesurés.

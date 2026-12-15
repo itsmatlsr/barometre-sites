@@ -17,6 +17,13 @@ from suivi_commun import (  # noqa: E402, F401
     pastille,
 )
 
+def _sources(d: dict[str, int], n: int) -> str:
+    if not d:
+        return '<span class="tool">aucune (règle écartée ou non testée)</span>'
+    tri = sorted(d.items(), key=lambda x: (-x[1], x[0]))
+    return '<ul class="src-liste">' + "".join(f'<li>{e(nom)} <span class="tool">{c}/{n}</span></li>' for nom, c in tri) + '</ul>'
+
+
 def onglet_referentiels() -> str:
     import csv
     regles = json.loads((RACINE / "referentiel" / "opquast-checklist-v5.json").read_text(encoding="utf-8"))
@@ -40,13 +47,27 @@ def onglet_referentiels() -> str:
     o += [f'<option value="{e(t)}">{e(t)}</option>' for t in themes]
     o.append('</select><span class="count" id="f-compte" aria-live="polite">245 règles</span></div>')
     meth = {int(x["numero"]): x["methode"] for x in csv.DictReader((RACINE / "referentiel" / "repartition-regles.csv").open(encoding="utf-8"))}
-    LIB = {"IA": ("ko", "IA"), "réseau": ("ok", "script réseau"), "page": ("ok", "code de la page"), "écartée": ("info", "écartée pour l'instant")}
-    o.append('<div class="tbl"><table class="compact" id="t-regles"><thead><tr><th>N°</th><th>Thème</th><th>Règle</th><th>Méthode</th><th>Étiquettes</th></tr></thead><tbody>')
+    LIB = {"IA": ("ko", "IA"), "réseau": ("ok", "script réseau"), "page": ("ok", "code de la page"), "écartée": ("info", "écartée pour l'instant"),
+           "relevé": ("ok", "relevé navigateur"), "manuel": ("info", "lecture humaine")}
+    # sources réellement utilisées au dernier passage : colonnes « audit … » non vides de resultats/barometre-<date>/barometre.csv
+    utilisees: dict[str, dict[str, int]] = {}
+    nb_sites: dict[str, int] = {}
+    bc = sorted(RACINE.glob("resultats/barometre-*/barometre.csv"))
+    if bc:
+        for l in csv.DictReader(bc[-1].read_text(encoding="utf-8-sig").splitlines(), delimiter=";"):
+            nb_sites[l["regle"]] = nb_sites.get(l["regle"], 0) + 1
+            for k, v in l.items():
+                if k.startswith("audit ") and (v or "").strip():
+                    d = utilisees.setdefault(l["regle"], {})
+                    d[k[6:]] = d.get(k[6:], 0) + 1
+        o.append(f'<p class="note">Colonne « Sources » : les outils et lectures qui ont donné un verdict sur la règle au dernier passage ({e(bc[-1].parent.name.removeprefix("barometre-"))}), '
+                 'avec le nombre de boutiques où chacun a répondu. Le verdict de chaque source, boutique par boutique, est dans l\'onglet de la boutique.</p>')
+    o.append('<div class="tbl"><table class="compact" id="t-regles"><thead><tr><th>N°</th><th>Thème</th><th>Règle</th><th>Méthode</th><th>Sources</th><th>Étiquettes</th></tr></thead><tbody>')
     for r in regles:
         th = ", ".join(r["metadata"].get("Thématiques", []))
         tags = ", ".join(r["metadata"].get("Tags", []))
         m = LIB.get(meth.get(r["number"], ""), ("info", "?"))
-        o.append(f'<tr data-theme="{e(th)}"><td class="num">{r["number"]}</td><td>{e(th)}</td><td>{e(r["description"]["fr"])}</td><td>{pastille(m[0], m[1])}</td><td class="tool">{e(tags)}</td></tr>')
+        o.append(f'<tr data-theme="{e(th)}"><td class="num">{r["number"]}</td><td>{e(th)}</td><td>{e(r["description"]["fr"])}</td><td>{pastille(m[0], m[1])}</td><td class="sources-regle">{_sources(utilisees.get(str(r["number"]), {}), nb_sites.get(str(r["number"]), 0))}</td><td class="tool">{e(tags)}</td></tr>')
     o.append('</tbody></table></div>')
     if not _MAILS_ACTIFS:
         o.append('</section>')

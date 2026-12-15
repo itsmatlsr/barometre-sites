@@ -1,0 +1,49 @@
+# Intégration continue : à chaque push et à chaque pull request, sur un serveur neutre.
+# Rejoue le contrôle des lignes ajoutées (données personnelles, secrets, dossier --hors) et les tests sans réseau.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Contrôle des lignes ajoutées
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            depuis="origin/${{ github.base_ref }}"
+          elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]; then
+            depuis="${{ github.event.before }}"
+          else
+            depuis="$(git rev-list --max-parents=0 HEAD)"
+          fi
+          python3 scripts/verifier_commit.py --depuis "$depuis"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Le fichier package-lock.json est écrit par npm 11 : npm 10 (livré avec Node 22) le lit mal et refuse npm ci.
+      - name: Paquets npm épinglés (sans scripts d'installation) et Chromium
+        run: |
+          npm install -g npm@11
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Tests sans réseau
+        run: npm test

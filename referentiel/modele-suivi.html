@@ -1,29 +1,32 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Suivi du baromètre Opquast</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Mise en page : bandeau d'état, puis deux colonnes « Fait » et « À faire » qui se superposent sur mobile, puis tests, résultats et historique. */
+/* DA Opquast : bleu nuit, vert et bleu canard ; en-tête en bandeau bleu nuit, cartes blanches sur fond gris bleuté. */
 :root {
-  --bg: #F2F5F4; --surface: #FFFFFF; --ink: #16231F; --muted: #56675F; --line: #D3DDD8;
-  --accent: #0F6E5C; --accent-soft: #DCEFE9;
-  --done: #1D6B3A; --done-bg: #DDF1E3; --todo: #8A5300; --todo-bg: #FBEBD3;
-  --block: #A3302A; --block-bg: #F8E0DD; --na: #5F6B76; --na-bg: #E8ECEF;
-  --f-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
-  --f-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --bg: #F3F6F7; --surface: #FFFFFF; --ink: #182B36; --muted: #536874; --line: #D5DFE3;
+  --accent: #17777C; --accent-soft: #DDEFEF; --navy: #1A2C38; --navy-ink: #F2F6F7; --vert: #3E9E45;
+  --done: #2E7D35; --done-bg: #E0F1E1; --todo: #8A5300; --todo-bg: #FBEBD3;
+  --block: #B23A2E; --block-bg: #F8E0DD; --na: #5D6F79; --na-bg: #E6ECEF;
+  --f-display: "Lexend", "Avenir Next", system-ui, sans-serif;
+  --f-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #0E1513; --surface: #16201D; --ink: #E3ECE8; --muted: #93A59D; --line: #2A3833;
-  --accent: #4CC2A8; --accent-soft: #163A31;
-  --done: #7FD69A; --done-bg: #143322; --todo: #F2B65A; --todo-bg: #3A2A10;
-  --block: #F09A92; --block-bg: #3D1714; --na: #A6B1BA; --na-bg: #232C33; color-scheme: dark; } }
+  --bg: #13222C; --surface: #1C3140; --ink: #EAF1F3; --muted: #9DB2BD; --line: #2E4655;
+  --accent: #4FC3C8; --accent-soft: #173C44; --navy: #0E1A22; --navy-ink: #F2F6F7; --vert: #6CCB72;
+  --done: #7FD08A; --done-bg: #183A22; --todo: #F2B65A; --todo-bg: #3A2A10;
+  --block: #F09A92; --block-bg: #3D1714; --na: #A6B6BF; --na-bg: #233744; color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #0E1513; --surface: #16201D; --ink: #E3ECE8; --muted: #93A59D; --line: #2A3833;
-  --accent: #4CC2A8; --accent-soft: #163A31;
-  --done: #7FD69A; --done-bg: #143322; --todo: #F2B65A; --todo-bg: #3A2A10;
-  --block: #F09A92; --block-bg: #3D1714; --na: #A6B1BA; --na-bg: #232C33; color-scheme: dark; }
+  --bg: #13222C; --surface: #1C3140; --ink: #EAF1F3; --muted: #9DB2BD; --line: #2E4655;
+  --accent: #4FC3C8; --accent-soft: #173C44; --navy: #0E1A22; --navy-ink: #F2F6F7; --vert: #6CCB72;
+  --done: #7FD08A; --done-bg: #183A22; --todo: #F2B65A; --todo-bg: #3A2A10;
+  --block: #F09A92; --block-bg: #3D1714; --na: #A6B6BF; --na-bg: #233744; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
 .wrap { max-width: 1120px; margin: 0 auto; padding-block: 36px 64px;
@@ -36,6 +39,10 @@ h2 { font: 600 22px/1.2 var(--f-display); margin: 0 0 14px; text-wrap: balance; 
 h3 { font: 600 15px/1.3 var(--f-body); margin: 0 0 8px; }
 .eyebrow { font: 500 12px/1.3 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 header { display: grid; gap: 12px; }
+header.bandeau { background: linear-gradient(120deg, var(--navy), #22465a 70%, #1d5d63); color: var(--navy-ink); border-radius: 20px; padding: 34px 32px; }
+header.bandeau .lede { color: #C9D8DE; }
+header.bandeau .eyebrow { color: #8FD7A0; }
+header.bandeau .eyebrow::before { content: ""; display: inline-block; width: 26px; height: 4px; border-radius: 2px; margin-right: 10px; vertical-align: middle; background: linear-gradient(90deg, var(--vert), var(--accent)); }
 .lede { margin: 0; color: var(--muted); max-width: 68ch; font-size: 16px; }
 /* Bandeau d'état */
 .status { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -92,6 +99,8 @@ ol.timeline li.merge::before { background: var(--accent); }
 .links li small { display: block; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
 footer { color: var(--muted); font-size: 13px; }
 
+ul.src-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; min-width: 180px; }
+ul.src-liste li { font-size: 12.5px; background: var(--na-bg); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
 /* Onglets */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .tabs a { display: inline-block; padding: 6px 12px; border-radius: 8px; font-size: 14px; text-decoration: none; color: var(--ink); border: 1px solid var(--line); background: var(--surface); }
@@ -122,9 +131,9 @@ table.baro-table { min-width: 980px; }
 .viz-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; }
 .viz svg { max-width: 560px; }
 .viz { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
-  --v-1: #2a78d6; --v-c: #0ca30c; --v-nc: #d03b3b; --v-nt: #fab219; --v-na: #a8a69d; --v-af: #e2e0d8; --v-track: rgba(128,128,128,.12); }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .viz { --v-1: #3987e5; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); } }
-:root[data-theme="dark"] .viz { --v-1: #3987e5; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); }
+  --v-1: #17777c; --v-c: #3e9e45; --v-nc: #c9483b; --v-nt: #fab219; --v-na: #a8a69d; --v-af: #e2e0d8; --v-track: rgba(128,128,128,.12); }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .viz { --v-1: #4fc3c8; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); } }
+:root[data-theme="dark"] .viz { --v-1: #4fc3c8; --v-na: #77766f; --v-af: #3b3b38; --v-track: rgba(255,255,255,.07); }
 .viz figcaption { font: 600 13.5px/1.3 var(--f-body); margin-bottom: 6px; }
 .viz svg { width: 100%; height: auto; display: block; overflow: visible; }
 .viz .v-lab { font: 12px var(--f-body); fill: var(--muted); }

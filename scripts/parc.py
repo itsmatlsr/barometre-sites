@@ -147,7 +147,7 @@ def verifier(service: str | None = None) -> list[str]:
         valeurs = [s[cle] for s in SITES]
         if len(set(valeurs)) != len(valeurs):
             pb.append(f"Deux sites ont le même {cle} : précisez « {cle} » dans config/parc.json.")
-    connues = {"_aide", "_aide_avance", "arbitre", "robot", "plateforme_par_defaut", "publication", "eservices_manager", "emails", "sites", "validation"}
+    connues = {"_aide", "_aide_avance", "arbitre", "robot", "plateforme_par_defaut", "publication", "eservices_manager", "emails", "sites", "validation", "plan_aq"}
     for cle in set(CFG) - connues:
         pb.append(f"config/parc.json : réglage inconnu « {cle} » (réglages possibles : {', '.join(sorted(connues - {'_aide'}))}).")
     champs = {"_aide", "id", "code", "prefixe", "domaine", "description", "plateforme", "compte_hors_site", "compte_email"}

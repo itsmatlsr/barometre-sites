@@ -32,13 +32,17 @@ def main() -> int:
     page = RACINE / "suivi-barometre.html"
     if page.exists():
         fichiers.append(page)
+    # adresses confirmées génériques par la personne (config/adresses-generiques.txt) : jamais signalées
+    generiques = RACINE / "config" / "adresses-generiques.txt"
+    connues = {l.strip().lower() for l in generiques.read_text(encoding="utf-8").splitlines()
+               if l.strip() and not l.startswith("#")} if generiques.exists() else set()
     trouves = []
     for f in fichiers:
         for n, ligne in enumerate(f.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
             for m in MOTIF.finditer(ligne):
                 # exemples, @media, fichiers versionnés… jugés sur la valeur elle-même et ce qui la touche
                 contexte = ligne[max(0, m.start() - 1):m.end() + 4]
-                if not IGNORER.search(contexte):
+                if not IGNORER.search(contexte) and m.group(0).lower() not in connues:
                     trouves.append((f.relative_to(RACINE), n, m.group(0)))
     print(f"{len(fichiers)} fichier(s) contrôlé(s).")
     for f, n, v in trouves[:200]:

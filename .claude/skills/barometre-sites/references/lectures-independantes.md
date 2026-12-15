@@ -12,7 +12,7 @@ Trois lectures, chacune découpée en lots de trois sites au plus, pris dans l'o
 
 ## 1. Textes légaux (`lecture_ia_lot1.json`, `lecture_ia_lot2.json`…)
 
-Entrées : `<hors>/textes/<préfixe>__*.txt` (pages légales du relevé et politiques Shopify publiques `__politique_*`). Règles : celles de nature « lecture » du relevé (contenus, e-commerce, identification, données personnelles : 7, 8, 16, 22, 29, 35, 36, 37, 42 à 45, 47 à 56, 58, 68, 99 à 101, 106, 108, 109, 112, 114, 115, 129, 151, 177, 178, 208, 2, 17, 40). Preuve : « citation exacte » (25 mots au plus) et le fichier. Règles « avant validation de la commande » : NT, en notant ce que disent les CGV. Sortie : `resultats/sources-<date>/lecture_ia_lotN.json` au format `{"Site": {"16": ["C", "« citation » (fichier)", "lecture"]}}`.
+Entrées : `<hors>/textes/<préfixe>__*.txt` (pages légales du relevé et politiques Shopify publiques `__politique_*`). Règles : celles de nature « lecture » du relevé (contenus, e-commerce, identification, données personnelles : 7, 8, 16, 22, 29, 35, 36, 37, 42 à 45, 47 à 56, 58, 68, 99 à 101, 106, 108, 109, 112, 114, 115, 129, 151, 177, 178, 208, 2, 17, 40). Preuve : « citation exacte » (25 mots au plus) et le fichier. Règles « avant validation de la commande » : appliquer le protocole de chaque règle. Pour 36 (frais de livraison) et 52 (frais de retour), le protocole admet une page disponible avant la commande (CGV, conditions de livraison) : statut tiré de cette page, citation à l'appui. Pour 35, 44, 56 et 58, qui se contrôlent dans le tunnel ou le récapitulatif de commande : NT, en notant ce que disent les CGV. Sortie : `resultats/sources-<date>/lecture_ia_lotN.json` au format `{"Site": {"16": ["C", "« citation » (fichier)", "lecture"]}}`.
 
 ## 2. Captures (`lecture_visuelle_lot1.json`, `lecture_visuelle_lot2.json`…)
 
@@ -26,3 +26,5 @@ Entrées : `<hors>/dom/*.html`, `<hors>/captures/`, `<hors>/paiement/<préfixe>.
 Règles du tunnel (35, 36, 41, 44, 52, 56, 57, 86, 88, 89) : seulement sur `paiement/`, sinon NT.
 
 Après les lectures : relancer `python3 scripts/barometre.py --hors <hors> --etapes synthese`, puis trancher les nouveaux écarts.
+
+Fusion entre passages : la synthèse prend les lectures de tous les passages, la plus récente l'emportant règle par règle, mais une réponse NT n'efface pas un verdict C, NC ou NA d'un passage précédent (sinon l'écart et sa décision écrite disparaissent). `verifier_citations.py` ne revérifie que les lectures du passage en cours (dernier dossier `sources-<date>` qui en contient), et seulement si le dossier `--hors` n'a pas été relevé depuis ; les autres gardent la vérification faite à leur date. Une consigne de lecture ciblée (une ou deux règles) cite le contrôle du protocole (`get_rule`, format actionable), jamais seulement l'intitulé de la règle : la règle 56 se contrôle sur le récapitulatif de commande, pas sur les fiches produit.

@@ -5,6 +5,12 @@ Une lecture IA est une source probabiliste : un « conforme » n'est retenu comm
 (entre « ») se retrouve dans les textes du site (espaces et apostrophes normalisés). Ajoute un 4e élément
 « citation vérifiée » / « citation introuvable » à chaque résultat C.
 
+Chaque lecture est vérifiée contre les fichiers de son propre passage. Seules les lectures du passage en cours (le
+dossier resultats/sources-<date> le plus récent qui en contient) sont vérifiées, et seulement si les fichiers du
+dossier --hors n'ont pas été relevés depuis (textes : resultats/releve-<date> et sources-<date>/shopify.json ; DOM et
+paiement : sources-<date>/tiers.json et panier.json). Les autres gardent la vérification faite à leur date : les
+revérifier contre des fichiers d'un autre passage les marquerait à tort « introuvable ».
+
 Usage : python3 scripts/verifier_citations.py <dossier des textes, hors dépôt>
 """
 import json
@@ -21,9 +27,32 @@ def norm(t: str) -> str:
     return re.sub(r"[^\w']+", " ", t).strip()
 
 
+def date_dossier(d: Path) -> str:
+    """AAAA-MM-JJ à la fin du nom d'un dossier de résultats (sources-2026-11-24 → 2026-11-24)."""
+    return d.name[-10:]
+
+
+def du_dernier_passage(motif: str, collecte: tuple) -> list:
+    """Fichiers de lecture du passage en cours, à vérifier contre le dossier --hors ; les autres sont annoncés et
+    laissés tels quels. collecte : motifs des résultats écrits en même temps que les fichiers du dossier --hors."""
+    fichiers = sorted(RACINE.glob(f"resultats/sources-*/{motif}"))
+    courant = fichiers[-1].parent if fichiers else None
+    dates = [date_dossier(f if f.is_dir() else f.parent) for m in collecte for f in RACINE.glob(m)]
+    relevee = max(dates) if dates else ""
+    garder = []
+    for f in fichiers:
+        if f.parent != courant:
+            print(f"{f.parent.name}/{f.name} : passage précédent, vérification faite à sa date conservée")
+        elif relevee > date_dossier(courant):
+            print(f"{f.parent.name}/{f.name} : fichiers du dossier hors relevés depuis (le {relevee}), vérification faite à sa date conservée")
+        else:
+            garder.append(f)
+    return garder
+
+
 def main() -> None:
     textes = Path(sys.argv[1])
-    for f in sorted(RACINE.glob("resultats/sources-*/lecture_ia_lot*.json")):
+    for f in du_dernier_passage("lecture_ia_lot*.json", ("resultats/releve-*", "resultats/sources-*/shopify.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         # sans les textes (dossier temporaire vidé), on garde la vérification déjà faite au lieu de tout rejeter
         if not any(textes.glob("*.txt")):
@@ -48,7 +77,7 @@ def main() -> None:
     # 13/11 : lectures du DOM et des captures : un extrait « dom: fichier | extrait » doit exister mot pour mot dans le
     # fichier cité ; une preuve « capture: … » (jugement visuel) est gardée comme telle.
     hors = textes.parent
-    for f in sorted(RACINE.glob("resultats/sources-*/lecture_dom_lot*.json")):
+    for f in du_dernier_passage("lecture_dom_lot*.json", ("resultats/sources-*/tiers.json", "resultats/sources-*/panier.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         bilan = {}
         for site, regles in d.items():

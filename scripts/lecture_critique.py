@@ -17,6 +17,7 @@ Usage : python3 scripts/lecture_critique.py
 from __future__ import annotations
 
 import csv
+import html
 import json
 from datetime import date
 import sys
@@ -156,10 +157,10 @@ ANALYSE_SOURCES = {
                    "Retenir non conforme ; nommer le bouton (« en cliquant sur « Je m'inscris » »).", False),
     ("*", "139"): ("divergence de critère", "NC", "Le relevé lit chaque élément souligné dans le code : certains ne sont pas des liens (boutons qui ouvrent un tiroir, bandeaux). Sur une capture, un bouton souligné ressemble à un lien : l'œil ne peut pas faire la différence.",
                    "Retenir non conforme ; réserver le soulignement aux liens (ou faire de ces éléments de vrais liens).", False),
-    ("*", "56"): ("faux négatif", "NC", "Le relevé s'est fondé sur la page de paiement, qui détaille les taxes ; or la règle vise les prix affichés partout, et les fiches produit, collections et recherches affichent un prix sans mention TTC.",
-                  "Retenir non conforme ; ajouter « TTC » (et le HT si la clientèle est professionnelle) à côté des prix.", False),
-    ("*", "153"): ("divergence de critère", "NC", "Une fenêtre cookies centrée sur fond assombri doit être franchie avant d'accéder au contenu : le protocole Opquast ne prévoit pas d'exception pour le consentement. Le relevé ne comptait que les pages d'attente (pré-accueil).",
-                   "Retenir non conforme selon le protocole, à arbitrer : un bandeau non bloquant (en bas de page) rendrait l'accès immédiat tout en recueillant le consentement.", True),
+    ("*", "56"): ("divergence de critère", "C", "Le protocole contrôle le détail des taxes dans le récapitulatif de commande et la facture ; le relevé le lit sur la page de paiement, qui détaille les taxes. Les fiches produit affichent des prix sans mention TTC, ce que l'intitulé de la règle (« les prix affichés ») semble viser, mais pas son contrôle. Révisé le 24/11 : la décision précédente suivait l'intitulé, pas le protocole. Arbitrage validé par " + ARBITRE + " le 24/11/2026.",
+                  "Retenir conforme d'après la page de paiement (protocole) : ajouter « TTC » à côté des prix des fiches lèverait l'ambiguïté.", False),
+    ("*", "153"): ("divergence de critère", "NC", "Une fenêtre cookies centrée sur fond assombri doit être franchie avant d'accéder au contenu : le protocole Opquast ne prévoit pas d'exception pour le consentement. Le relevé ne comptait que les pages d'attente (pré-accueil). Arbitrage validé par " + ARBITRE + " le 24/11/2026.",
+                   "Retenir non conforme selon le protocole : un bandeau non bloquant (en bas de page) rendrait l'accès immédiat tout en recueillant le consentement.", False),
     ("*", "231"): ("limite d'outil", "C", "La date lisible par les machines est ajoutée en JavaScript : absente du HTML brut, présente dans la page affichée que lisent les navigateurs et les moteurs qui exécutent le JavaScript.",
                    "Retenir conforme ; idéalement, placer la date dans le HTML envoyé (JSON-LD datePublished).", False),
     ("*", "225"): ("limite d'outil", "C", "Le menu de la page 404 est construit en JavaScript : absent du HTML brut, présent dans la page affichée.", "Retenir conforme.", False),
@@ -183,6 +184,13 @@ ANALYSE_SOURCES.update({
     ("*", "34"): ("limite d'outil", "NC", "Les données structurées (JSON-LD) et l'API de Shopify donnent la disponibilité aux machines ; le client, lui, ne voit aucune mention de stock sur la fiche, le panier ou le paiement (DOM et captures).", "Retenir non conforme ; afficher « En stock » ou « Épuisé » à côté du bouton d'ajout au panier.", False),
     ("*", "86"): ("faux négatif", "NC", "Le protocole demande la liste des informations ou documents nécessaires AVANT la première étape d'un processus complexe comme une commande ; la page de paiement commence directement par le paiement express et le champ e-mail. Le relevé avait jugé que le formulaire sur une page suffisait.", "Retenir non conforme ; annoncer dans le panier ce qui sera demandé (adresse, téléphone, moyen de paiement).", False),
     ("*", "88"): ("divergence de critère", "NC", "Le protocole demande l'étape en cours dans le titre de la page ou dans un chemin d'étapes ; le paiement Shopify sur une seule page n'a qu'un intitulé de section « Paiement », que la lecture du DOM a compté comme une étape.", "Retenir non conforme ; afficher un chemin d'étapes (panier, livraison, paiement).", False),
+    # Passage du 24/11/2026 : écarts tranchés avec les quatre questions (protocole relu avec get_rule)
+    ("*", "155"): ("divergence de critère", "NC", "Le protocole demande un lien explicite vers l'accueil DISTINCT du lien sur le logo ; le script de la page compte le lien du logo. Sur les captures, plusieurs gabarits (contenu, panier, compte, recherche) n'ont que le logo.",
+                   "Retenir non conforme ; ajouter un fil d'Ariane commençant par « Accueil » (ou un lien « Accueil » dans le menu ou le pied de page) sur tous les gabarits.", False),
+    ("*", "208"): ("faux positif", "NC", "Le protocole demande le mode (SSL, TLS) ET le niveau de chiffrement (128 ou 256 bits) ; le relevé s'est contenté d'une mention de paiement sécurisé. La lecture indépendante cite le passage : le niveau manque.",
+                   "Retenir non conforme ; préciser dans les CGV ou la FAQ le protocole (TLS) et le niveau de chiffrement.", False),
+    ("*", "4"): ("faux positif", "NC", "Le protocole vise chaque date affichée : mois en lettres et année sur quatre chiffres. Le relevé n'a retenu que quelques dates bien formées ; les captures montrent des dates sans année (bandeaux de promotion, retours) ou au mois numérique (avis).",
+                 "Retenir non conforme ; écrire l'année en entier et le mois en lettres partout, y compris dans les bandeaux et les avis clients.", False),
 })
 # Décisions propres à un site du parc : config/decisions.json (clé « Site|règle »), pour que le code reste valable
 # sur n'importe quel parc. Une décision par site l'emporte sur la décision générale (« * ») de la même règle.
@@ -201,6 +209,28 @@ NOUVELLES = {"Moteur Opquast devtools", "Sa11y", "Siteimprove Alfa", "html-valid
 def lire(motif: str) -> dict:
     f = dernier(motif)
     return json.loads(f.read_text(encoding="utf-8")) if f else {}
+
+
+VERDICTS = ("C", "NC", "NA")
+
+
+def fusionner_lectures(motif: str, racine: Path = RACINE) -> dict:
+    """Lectures IA (lots resultats/sources-<date>/<motif>), règle par règle. Le passage en cours (le dossier le plus
+    récent) l'emporte ; à défaut de verdict dans ce passage, on garde celui du passage précédent : une réponse sans
+    verdict (NT, vide) n'efface jamais un C, NC ou NA plus ancien, sinon une source disparaît, l'écart avec elle
+    aussi, et la décision écrite sur cet écart se perd (règles 56 et 162, 24/11). Lots pris dans l'ordre numérique."""
+    import re
+    def ordre(f: Path):
+        return (f.parent.name, [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", f.name)])
+    fusion: dict = {}
+    for f in sorted(racine.glob(f"resultats/sources-*/{motif}"), key=ordre):
+        for site, regles in json.loads(f.read_text(encoding="utf-8")).items():
+            cible = fusion.setdefault(site, {})
+            for k, v in regles.items():
+                if not (v and v[0] in VERDICTS) and cible.get(k) and cible[k][0] in VERDICTS:
+                    continue
+                cible[k] = v
+    return fusion
 
 
 def charger_outil(prefixe: str) -> dict:
@@ -255,23 +285,24 @@ def main() -> None:
     def lire_dernier(nom_):
         l_ = sorted(RACINE.glob(f"resultats/sources-*/{nom_}"))
         return json.loads(l_[-1].read_text(encoding="utf-8")) if l_ else {}
-    sources_tiers = lire_dernier("tiers.json")
+    # le moteur libre d'Opquast renvoie ses exemples de code déjà échappés (« &lt;input ») : les décoder ici, sinon la
+    # page de suivi, qui échappe à son tour, affiche « &amp;lt;input » (constaté le 26/11)
+    def decoder_(x):
+        if isinstance(x, str):
+            return html.unescape(x)
+        if isinstance(x, list):
+            return [decoder_(y) for y in x]
+        if isinstance(x, dict):
+            return {k: decoder_(v) for k, v in x.items()}
+        return x
+    sources_tiers = decoder_(lire_dernier("tiers.json"))
     aria_res = lire_dernier_res("aria")
     sources_html2 = lire_dernier("html2.json")
     sources_curl = lire_dernier("curl.json")
     sources_panier = lire_dernier("panier.json")
-    lecture_dom: dict = {}
-    for f_ in sorted(RACINE.glob("resultats/sources-*/lecture_dom_lot*.json")):
-        for site_, regles_ in json.loads(f_.read_text(encoding="utf-8")).items():
-            lecture_dom.setdefault(site_, {}).update(regles_)
-    lecture_vis: dict = {}
-    for f_ in sorted(RACINE.glob("resultats/sources-*/lecture_visuelle_lot*.json")):
-        for site_, regles_ in json.loads(f_.read_text(encoding="utf-8")).items():
-            lecture_vis.setdefault(site_, {}).update(regles_)
-    lecture_ia: dict = {}
-    for f_ in sorted(RACINE.glob("resultats/sources-*/lecture_ia_lot*.json")):
-        for site_, regles_ in json.loads(f_.read_text(encoding="utf-8")).items():
-            lecture_ia.setdefault(site_, {}).update(regles_)
+    lecture_dom = fusionner_lectures("lecture_dom_lot*.json")
+    lecture_vis = fusionner_lectures("lecture_visuelle_lot*.json")
+    lecture_ia = fusionner_lectures("lecture_ia_lot*.json")
     global OUTILS
     OUTILS = {p_: charger_outil(p_) for p_, _ in SOURCES_SCRIPTS}
     sortie = {}

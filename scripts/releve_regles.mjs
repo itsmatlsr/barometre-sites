@@ -11,6 +11,7 @@
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { renvoiVersAccueil, texteRendu } from './rendu.mjs';
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const TEXTES = process.argv[2];
@@ -174,7 +175,9 @@ for (const nom of [...new Set(lignes.map(e => e.service))]) {
     for (const [url, lib] of liensPied) {
       try {
         const { p: q, rep } = await ouvrir(ctx, url, 1500);
-        const t = await q.evaluate(() => (document.querySelector('main') || document.body).innerText.replace(/[ \t]+/g, ' '));
+        // contenu parfois injecté par une application (formulaire de contact, retours, FAQ), souvent dans un cadre :
+        // attendre le réseau calme et lire aussi les cadres visibles
+        const t = await texteRendu(q);
         const f = `${TEXTES}/${nom.replace(/\W+/g, '_')}__${url.split('/').pop().slice(0, 40).replace(/\W+/g, '_') || 'index'}.txt`;
         writeFileSync(f, `${url}\n${lib}\n\n${t}`);
         s.legales[url] = { libelle: lib, statut: rep?.status(), caracteres: t.length, fichier: f };
@@ -227,7 +230,9 @@ for (const nom of [...new Set(lignes.map(e => e.service))]) {
       await q.close();
       if (ajout) {
         const { p: c } = await ouvrir(ctx, accueil.replace(/\/$/, '') + '/cart', 2500);
-        s.panier = await c.evaluate(async () => {
+        // thème qui renvoie /cart vers l'accueil (tiroir de panier) : ne pas mesurer l'accueil sous le nom du panier
+        if (renvoiVersAccueil(accueil.replace(/\/$/, '') + '/cart', c.url())) s.panier_non_teste = `la page panier renvoie vers l'accueil (${new URL(c.url()).pathname}${new URL(c.url()).search}), panier affiché en tiroir`;
+        else s.panier = await c.evaluate(async () => {
           const t = (document.querySelector('main') || document.body).innerText;
           const racine = (window.Shopify && Shopify.routes && Shopify.routes.root) || '/';
           let cart = { item_count: null, items: [] };

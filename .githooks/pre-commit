@@ -1,0 +1,4 @@
+#!/bin/sh
+# Avant chaque commit (moins d'une seconde) : données personnelles, secrets et fichiers du dossier --hors.
+# Installation : git config core.hooksPath .githooks   (une fois par clone)
+exec python3 scripts/verifier_commit.py
